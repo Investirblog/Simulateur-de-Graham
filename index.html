@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulateur de Valeur Intrinsèque (Graham & Lynch PEG)</title>
+    <style>
+        #input_table,
+        #output_table {
+            max-width: 700px;
+            margin: 10px auto;
+        }
+
+        @media only screen and (max-width: 900px) {
+            #input_table,
+            #output_table {
+                max-width: 100%;
+            }
+        }
+
+        .calculation_table {
+            display: flex;
+            align-items: stretch;
+        }
+        .calculation_table table {
+            margin: 0;
+            height: 100%;
+        }
+        /* Chrome, Safari, Edge, Opera */
+        .calculation_table input::-webkit-outer-spin-button,
+        .calculation_table input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        /* Firefox */
+        .calculation_table input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        #input_table,
+        #output_table {
+            border: 1px solid #000;
+            display: inline-block;
+            margin: 10px;
+            width: 50%;
+        }
+        #input_table td,
+        #output_table td {
+            text-align: center;
+        }
+
+        #input_table table th,
+        #output_table table th {
+            background: #000;
+            color: #fff;
+            text-align: center;
+            height: 35px;
+        }
+
+        #input_table input:focus,
+        #output_table input:focus {
+            outline: none;
+        }
+        #input_table input:required,
+        #input_table input:invalid,
+        #output_table input:required,
+        #output_table input:invalid {
+            box-shadow: none;
+        }
+        #input_table .element_symbol,
+        #output_table .element_symbol {
+            display: flex;
+            border: 1px solid #000;
+            text-align: left;
+            padding: 2px;
+            min-height: 24px;
+            box-sizing: border-box;
+        }
+
+        #output_table .element_symbol {
+            background-color: #000;
+            color: #fff;
+        }
+        #input_table .element_symbol > *,
+        #output_table .element_symbol > * {
+            display: inline-block;
+            text-align: center;
+        }
+        #input_table .element_symbol > *:nth-child(1),
+        #output_table .element_symbol > *:nth-child(1) {
+            border: 0;
+            background-color: transparent;
+            width: 100px;
+        }
+        #input_table .element_symbol > *:nth-child(2),
+        #output_table .element_symbol > *:nth-child(2) {
+            width: 30px;
+        }
+        @media only screen and (max-width: 700px) {
+            .calculation_table {
+                flex-wrap: wrap;
+            }
+            #input_table,
+            #output_table {
+                width: 100%;
+            }
+        }
+        /* Style spécifique pour les instructions */
+        .instructions-container {
+            max-width: 720px;
+            margin: 30px auto;
+            padding: 20px;
+            border: 1px dashed #ccc;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+        .instructions-container h3 {
+            border-bottom: 2px solid #eee;
+            padding-bottom: 5px;
+            margin-top: 0;
+        }
+        /* Style pour Sublist dans les instructions */
+        .instructions-container ul ul {
+            margin-top: 5px;
+            list-style-type: circle;
+        }
+    </style>
+</head>
+<body>
+    <div style="max-width: 720px; margin: auto;">
+        <h1>Simulateur de Valeur Intrinsèque (Graham & Lynch PEG)</h1>
+        <p>Voici un module qui vous aidera à calculer la valeur intrinsèque d'une action, selon la méthode de Benjamin Graham. Il vous indiquera aussi le PEG, ratio popularisé par Peter Lynch et que j'explique dans cet article. Ce module n'est pas parfait mais peut vous permettre d'évaluer en quelques secondes si une action est surévaluée, sous-évaluée, ou si elle cote à sa juste valeur.</p>
+    </div>
+
+    <div class="calculation_table">
+        <div id="input_table">
+            <table>
+                <thead><tr><th colspan="2">DONNÉES</th></tr></thead>
+                <tbody>
+                    <tr><td>Bénéfice par action</td><td><div class="element_symbol"><input type="number" name="earnings_per_share"><span>€</span></div></td></tr>
+                    <tr><td>Rendement de dividende</td><td><div class="element_symbol"><input type="number" name="dividend_yield"><span>%</span></div></td></tr>
+                    <tr><td>Prix de l'action</td><td><div class="element_symbol"><input type="number" name="share_price"><span>€</span></div></td></tr>
+                    <tr><td>Croissance à long terme attendue</td><td><div class="element_symbol"><input type="number" name="long_term_growth_expected"><span>%</span></div></td></tr>
+                    <tr><td>Rendement des corporate bonds AAA</td><td><div class="element_symbol"><input type="number" name="yield_on_aaa_corporate_bonds"><span>%</span></div></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="output_table">
+            <table>
+                <thead><tr><th colspan="2">RÉSULTATS</th></tr></thead>
+                <tbody>
+                    <tr><td>Valeur intrinsèque de Graham</td><td><span class="element_symbol"><span class="grahams_intrinsic_value"></span><span>€</span></span></td></tr>
+                    <tr><td>Valeur intrinsèque de Graham (ajustée aux taux d'intérêts)</td><td><span class="element_symbol"><span class="grahams_intrinsic_value_adjusted_interest"></span><span>€</span></span></td></tr>
+                    <tr><td>Price/Earnings-to-Growth de Lynch (PEG) ajusté aux dividendes</td><td><span class="element_symbol"><span class="grahams_intrinsic_value_dividend_adjusted_ratio"></span></span></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="instructions-container">
+        <h3>Comment remplir le formulaire ?</h3>
+        <ul>
+            <li>Le <strong>bénéfice par action</strong> et le <strong>rendement de dividende</strong> se trouvent facilement sur <a href="https://fr.finance.yahoo.com/">Yahoo Finance</a>.</li>
+            <li>Vous pouvez trouver <strong>le rendement des <em>corporate bonds AAA</em></strong> sur <a class="rank-math-link" href="https://fred.stlouisfed.org/series/AAA">le site de la Fed de Saint-Louis</a>. Il s'agit du chiffre tout en haut à gauche (nommé "<strong><em>observation</em></strong>" sur ordinateur de bureau).</li>
+            <li><strong>Le taux de croissance à long terme</strong> peut se trouver soit en faisant une recherche sur Google, soit en fouillant dans le rapport annuel de la société, soit en posant directement la question au service <em>investor relations</em>. Vous pouvez aussi lire <a href="https://transactionbourse-com.ghost.io/calculer-la-valeur-intrinseque/">cet article</a> ; j'y explique comment trouver le taux de croissance facilement sur Yahoo Finance.</li>
+            <li>Concernant <strong>le <strong>PEG</strong>, que j'explique dans <a href="https://transactionbourse-com.ghost.io/ratio-de-peter-lynch/">cet article</a></strong>, vous pouvez simplement retenir que :
+                <ul>
+                    <li><strong>Si le PEG est inférieur à 1</strong> : l’action est sous-évaluée par rapport à sa croissance.</li>
+                    <li><strong>Si le PEG supérieur à 1</strong> : l’action est surévaluée par rapport à sa croissance.</li>
+                </ul>
+            </li>
+        </ul>
+
+        <h3>N'oubliez pas la marge de sécurité</h3>
+        <p>Une fois que vous avez trouvé une valeur intrinsèque, cherchez des informations sur la société et faites une analyse financière avant d'éventuellement passer à l'achat.</p>
+        <p>N'oubliez pas que les super-investisseurs comme Warren Buffett recommandent toujours d'acheter les titres avec une marge de sécurité de **30% minimum**, c'est-à-dire de les acheter à un prix 30% inférieur à leur valeur intrinsèque.</p>
+    </div>
+
+    <script>
+        (function () {
+            const $inputFileds = Array.from(document.querySelectorAll("#input_table input"));
+            $inputFileds.forEach(function ($input) {
+                $input.addEventListener("keydown", calculate);
+                $input.addEventListener("keyup", calculate);
+            });
+
+            const $earnings_per_share = document.querySelector('#input_table input[name="earnings_per_share"]');
+            const $dividend_yield = document.querySelector('#input_table input[name="dividend_yield"]');
+            const $share_price = document.querySelector('#input_table input[name="share_price"]');
+            const $long_term_growth_expected = document.querySelector('#input_table input[name="long_term_growth_expected"]');
+            const $yield_on_aaa_corporate_bonds = document.querySelector('#input_table input[name="yield_on_aaa_corporate_bonds"]');
+
+            const $grahams_intrinsic_value = document.querySelector("#output_table .grahams_intrinsic_value");
+            const $grahams_intrinsic_value_adjusted_interest = document.querySelector("#output_table .grahams_intrinsic_value_adjusted_interest");
+            const $grahams_intrinsic_value_dividend_adjusted_ratio = document.querySelector("#output_table .grahams_intrinsic_value_dividend_adjusted_ratio");
+
+            function calculate(e) {
+                const earnings_per_share = Number($earnings_per_share.value);
+                const dividend_yield = Number($dividend_yield.value) / 100;
+                const share_price = Number($share_price.value);
+                const long_term_growth_expected = Number($long_term_growth_expected.value) / 100;
+                const yield_on_aaa_corporate_bonds = Number($yield_on_aaa_corporate_bonds.value / 100);
+
+                const grahams_intrinsic_value =
+                    earnings_per_share * (8.5 + 2 * (long_term_growth_expected * 100));
+                const grahams_intrinsic_value_adjusted_interest =
+                    earnings_per_share *
+                    (8.5 + 2 * (long_term_growth_expected * 100)) *
+                    (4.4 / (yield_on_aaa_corporate_bonds * 100));
+                const grahams_intrinsic_value_dividend_adjusted_ratio =
+                    share_price /
+                    earnings_per_share /
+                    (long_term_growth_expected * 100 + dividend_yield * 100);
+
+                if (
+                    isNaN(grahams_intrinsic_value) ||
+                    isNaN(
